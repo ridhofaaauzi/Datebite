@@ -69,6 +69,21 @@ type TerserahResponse struct {
 	Message      string               `json:"message"`
 }
 
+type AIConstraints struct {
+	MaxSpice         *int     `json:"maxSpice"`
+	PreferSpicy      bool     `json:"preferSpicy"`
+	MaxBudgetTier    *int     `json:"maxBudgetTier"`
+	PreferLight      bool     `json:"preferLight"`
+	PreferHeavy      bool     `json:"preferHeavy"`
+	BoostCategories  []string `json:"boostCategories"`
+	ExcludedKeywords []string `json:"excludedKeywords"`
+	Labels           []string `json:"labels"`
+}
+
+type AIConstraintExtractor interface {
+	ExtractConstraints(ctx context.Context, prompt string) (*AIConstraints, error)
+}
+
 type Repository interface {
 	LoadActiveRoomContext(ctx context.Context, userID string) (*RoomMatchingContext, error)
 	CreateSessionWithResults(ctx context.Context, session *MatchingSession) error

@@ -145,9 +145,16 @@ export default function AiRecommendPage() {
       {result && (
         <div className="space-y-4 animate-in fade-in duration-300">
           <Card className="border-primary/40 bg-accent/40 space-y-3">
-            <div className="flex items-start gap-2">
-              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-              <p className="text-sm font-semibold">{result.summary}</p>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <p className="text-sm font-semibold">{result.summary}</p>
+              </div>
+              {result.aiEngine && (
+                <Badge variant="outline">
+                  {result.aiEngine === "gemini" ? "Gemini AI" : "Smart Local AI"}
+                </Badge>
+              )}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {result.interpretedConstraints.map((label) => (

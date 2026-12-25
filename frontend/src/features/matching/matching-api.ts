@@ -42,6 +42,7 @@ export interface TerserahResponse {
 
 export interface AIRecommendResponse {
   prompt: string;
+  aiEngine?: "gemini" | "local";
   interpretedConstraints: string[];
   summary: string;
   recommendations: MatchingResultItem[];

@@ -79,7 +79,11 @@ export async function apiRequest<T>(
 
   const performFetch = async () => {
     const headers = new Headers(fetchOptions.headers);
-    if (!headers.has("Content-Type") && fetchOptions.body) {
+    if (
+      !headers.has("Content-Type") &&
+      fetchOptions.body &&
+      !(fetchOptions.body instanceof FormData)
+    ) {
       headers.set("Content-Type", "application/json");
     }
     if (accessToken) {

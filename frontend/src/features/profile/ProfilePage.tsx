@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Flame, Save, User as UserIcon } from "lucide-react";
+import { Camera, Flame, Save, User as UserIcon } from "lucide-react";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { updateProfile } from "@/features/auth/auth-api";
+import {
+  updateProfile,
+  uploadProfileAvatar,
+} from "@/features/auth/auth-api";
 import { useAuth } from "@/features/auth/AuthContext";
 import { ApiError } from "@/lib/api-client";
 
@@ -28,6 +31,7 @@ const spiceLabels = [
 export default function ProfilePage() {
   const { user, setUser } = useAuth();
   const { notify } = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [fullName, setFullName] = useState(user?.fullName ?? "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
@@ -61,6 +65,32 @@ export default function ProfilePage() {
     },
   });
 
+  const avatarMutation = useMutation({
+    mutationFn: (file: File) => uploadProfileAvatar(file),
+    onSuccess: (res) => {
+      setUser(res.user);
+      setAvatarUrl(res.user.avatarUrl ?? "");
+      notify("Foto profil berhasil diunggah!", "success");
+    },
+    onError: (err) => {
+      notify(
+        err instanceof ApiError ? err.message : "Gagal mengunggah foto profil",
+        "error"
+      );
+    },
+  });
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      notify("Ukuran foto maksimal 2 MB.", "error");
+      return;
+    }
+    avatarMutation.mutate(file);
+    e.target.value = "";
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
@@ -82,13 +112,13 @@ export default function ProfilePage() {
       <div>
         <h1 className="text-2xl font-extrabold">Profil Pengguna</h1>
         <p className="text-sm text-muted-foreground">
-          Ubah nama tampilan, foto profil, dan tingkat toleransi pedasmu.
+          Ubah nama tampilan, unggah foto profil, dan atur toleransi pedasmu.
         </p>
       </div>
 
       <Card className="max-w-xl p-6">
         <CardHeader>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             {avatarUrl.trim() ? (
               <img
                 src={avatarUrl}
@@ -100,9 +130,30 @@ export default function ProfilePage() {
                 {initials || <UserIcon className="h-7 w-7" />}
               </div>
             )}
-            <div>
+            <div className="flex-1">
               <CardTitle>{fullName || user?.fullName}</CardTitle>
               <CardDescription>{user?.email}</CardDescription>
+              <div className="mt-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={avatarMutation.isPending}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera className="h-3.5 w-3.5 text-primary" />
+                  {avatarMutation.isPending
+                    ? "Mengunggah..."
+                    : "Unggah Foto (Maks 2 MB)"}
+                </Button>
+              </div>
             </div>
           </div>
         </CardHeader>
@@ -121,7 +172,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="profile-avatar">URL Foto Profil (Opsional)</Label>
+              <Label htmlFor="profile-avatar">
+                Atau URL Foto Profil (Opsional)
+              </Label>
               <Input
                 id="profile-avatar"
                 type="url"

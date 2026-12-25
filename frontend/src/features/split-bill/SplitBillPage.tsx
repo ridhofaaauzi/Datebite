@@ -13,16 +13,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  calculateSplitBill,
+  type SplitBillItem,
+  type SplitOwner,
+} from "@/features/split-bill/split-bill-utils";
 import { cn, formatRupiah } from "@/lib/utils";
-
-type Owner = "me" | "partner" | "shared";
-
-interface BillItem {
-  id: number;
-  name: string;
-  price: number;
-  owner: Owner;
-}
 
 export default function SplitBillPage() {
   const { notify } = useToast();
@@ -32,48 +28,27 @@ export default function SplitBillPage() {
   const [equalTotal, setEqualTotal] = useState("150000");
 
   // Itemized mode state
-  const [items, setItems] = useState<BillItem[]>([
+  const [items, setItems] = useState<SplitBillItem[]>([
     { id: 1, name: "Bakso Special", price: 35000, owner: "me" },
     { id: 2, name: "Mie Ayam Pangsit", price: 32000, owner: "partner" },
     { id: 3, name: "Dimsum Sharing", price: 45000, owner: "shared" },
   ]);
   const [newName, setNewName] = useState("");
   const [newPrice, setNewPrice] = useState("");
-  const [newOwner, setNewOwner] = useState<Owner>("shared");
+  const [newOwner, setNewOwner] = useState<SplitOwner>("shared");
 
   // Shared charges
   const [taxPercent, setTaxPercent] = useState("10");
   const [servicePercent, setServicePercent] = useState("5");
   const [copied, setCopied] = useState(false);
 
-  const taxRate = Math.max(0, Number(taxPercent) || 0) / 100;
-  const serviceRate = Math.max(0, Number(servicePercent) || 0) / 100;
-  const multiplier = 1 + taxRate + serviceRate;
-
-  let myTotal = 0;
-  let partnerTotal = 0;
-
-  if (mode === "equal") {
-    const base = Math.max(0, Number(equalTotal) || 0);
-    const grand = base * multiplier;
-    myTotal = Math.round(grand / 2);
-    partnerTotal = Math.round(grand - myTotal);
-  } else {
-    let mySub = 0;
-    let partnerSub = 0;
-    for (const item of items) {
-      if (item.owner === "me") mySub += item.price;
-      else if (item.owner === "partner") partnerSub += item.price;
-      else {
-        mySub += item.price / 2;
-        partnerSub += item.price / 2;
-      }
-    }
-    myTotal = Math.round(mySub * multiplier);
-    partnerTotal = Math.round(partnerSub * multiplier);
-  }
-
-  const grandTotal = myTotal + partnerTotal;
+  const { myTotal, partnerTotal, grandTotal } = calculateSplitBill({
+    mode,
+    equalTotal: Number(equalTotal) || 0,
+    items,
+    taxPercent: Number(taxPercent) || 0,
+    servicePercent: Number(servicePercent) || 0,
+  });
 
   const handleAddItem = () => {
     const priceNum = Number(newPrice);

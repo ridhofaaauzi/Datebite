@@ -12,6 +12,7 @@ import (
 type Config struct {
 	Env                string
 	Port               string
+	BaseURL            string
 	FrontendOrigin     string
 	DatabaseURL        string
 	RedisURL           string
@@ -22,6 +23,8 @@ type Config struct {
 	CookieSameSite     string
 	RestaurantProvider string
 	GooglePlacesAPIKey string
+	GeminiAPIKey       string
+	GeminiModel        string
 }
 
 func Load() (Config, error) {
@@ -34,6 +37,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		Env:                envString("APP_ENV", "development"),
 		Port:               envString("APP_PORT", "8080"),
+		BaseURL:            strings.TrimRight(envString("APP_BASE_URL", "http://localhost:8080"), "/"),
 		FrontendOrigin:     envString("FRONTEND_ORIGIN", "http://localhost:5173"),
 		DatabaseURL:        os.Getenv("DATABASE_URL"),
 		RedisURL:           os.Getenv("REDIS_URL"),
@@ -44,6 +48,8 @@ func Load() (Config, error) {
 		CookieSameSite:     strings.ToLower(envString("COOKIE_SAME_SITE", "lax")),
 		RestaurantProvider: envString("RESTAURANT_PROVIDER", "mock"),
 		GooglePlacesAPIKey: os.Getenv("GOOGLE_PLACES_API_KEY"),
+		GeminiAPIKey:       os.Getenv("GEMINI_API_KEY"),
+		GeminiModel:        envString("GEMINI_MODEL", "gemini-2.0-flash"),
 	}
 
 	if cfg.Env == "production" {

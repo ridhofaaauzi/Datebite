@@ -14,24 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth/AuthContext";
+import { getPasswordStrength } from "@/features/auth/password-utils";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-
-function getPasswordStrength(password: string): {
-  level: 0 | 1 | 2 | 3;
-  label: string;
-  color: string;
-} {
-  if (!password) return { level: 0, label: "", color: "bg-secondary" };
-  let score = 0;
-  if (password.length >= 8) score++;
-  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
-  if (/[0-9]/.test(password) || /[^A-Za-z0-9]/.test(password)) score++;
-
-  if (score <= 1) return { level: 1, label: "Lemah", color: "bg-destructive" };
-  if (score === 2) return { level: 2, label: "Sedang", color: "bg-amber-500" };
-  return { level: 3, label: "Kuat", color: "bg-emerald-500" };
-}
 
 export default function AuthPage() {
   const { isAuthenticated, login, register } = useAuth();

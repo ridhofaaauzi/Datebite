@@ -72,3 +72,14 @@ export async function updateProfile(
     body: JSON.stringify(payload),
   });
 }
+
+export async function uploadProfileAvatar(
+  file: File
+): Promise<{ user: User }> {
+  const form = new FormData();
+  form.append("avatar", file);
+  return apiRequest<{ user: User }>("/profile/avatar", {
+    method: "POST",
+    body: form,
+  });
+}

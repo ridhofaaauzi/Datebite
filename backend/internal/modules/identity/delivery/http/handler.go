@@ -2,7 +2,11 @@ package http
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/datebite/backend/internal/middleware"
@@ -12,7 +16,10 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-const refreshCookieName = "datebite_refresh_token"
+const (
+	refreshCookieName = "datebite_refresh_token"
+	maxAvatarBytes    = 2 << 20 // 2 MB
+)
 
 type Handler struct {
 	service      *application.Service
@@ -20,6 +27,8 @@ type Handler struct {
 	refreshTTL   time.Duration
 	secureCookie bool
 	sameSiteMode http.SameSite
+	baseURL      string
+	uploadDir    string
 }
 
 func NewHandler(
@@ -28,6 +37,7 @@ func NewHandler(
 	refreshTTL time.Duration,
 	secureCookie bool,
 	sameSite string,
+	baseURL string,
 ) *Handler {
 	mode := http.SameSiteLaxMode
 	if sameSite == "none" {
@@ -40,6 +50,8 @@ func NewHandler(
 		refreshTTL:   refreshTTL,
 		secureCookie: secureCookie,
 		sameSiteMode: mode,
+		baseURL:      baseURL,
+		uploadDir:    filepath.Join("uploads", "avatars"),
 	}
 }
 
@@ -57,6 +69,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		}
 		r.Get("/", h.getProfile)
 		r.Put("/", h.updateProfile)
+		r.Post("/avatar", h.uploadAvatar)
 	})
 }
 
@@ -201,6 +214,87 @@ func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"user": user})
+}
+
+func (h *Handler) uploadAvatar(w http.ResponseWriter, r *http.Request) {
+	if !h.ensureService(w) {
+		return
+	}
+	userID := middleware.GetUserID(r.Context())
+	if userID == "" {
+		httpx.WriteError(w, http.StatusUnauthorized, "UNAUTHORIZED", "Autentikasi diperlukan", nil)
+		return
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, maxAvatarBytes+4096)
+	if err := r.ParseMultipartForm(maxAvatarBytes); err != nil {
+		httpx.WriteError(w, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Ukuran foto maksimal 2 MB", nil)
+		return
+	}
+
+	file, _, err := r.FormFile("avatar")
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "MISSING_FILE", "File foto (field 'avatar') wajib dipilih", nil)
+		return
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(io.LimitReader(file, maxAvatarBytes+1))
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "READ_ERROR", "Gagal membaca file foto", nil)
+		return
+	}
+	if len(data) > maxAvatarBytes {
+		httpx.WriteError(w, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Ukuran foto maksimal 2 MB", nil)
+		return
+	}
+
+	mimeType := http.DetectContentType(data)
+	ext := ""
+	switch mimeType {
+	case "image/jpeg":
+		ext = ".jpg"
+	case "image/png":
+		ext = ".png"
+	case "image/webp":
+		ext = ".webp"
+	case "image/gif":
+		ext = ".gif"
+	default:
+		httpx.WriteError(w, http.StatusUnprocessableEntity, "INVALID_FILE_TYPE", "Format file harus JPG, PNG, WebP, atau GIF", nil)
+		return
+	}
+
+	if err := os.MkdirAll(h.uploadDir, 0o755); err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "UPLOAD_ERROR", "Gagal menyiapkan penyimpanan foto", nil)
+		return
+	}
+
+	fileName := fmt.Sprintf("%s_%d%s", userID, time.Now().UnixMilli(), ext)
+	targetPath := filepath.Join(h.uploadDir, fileName)
+	if err := os.WriteFile(targetPath, data, 0o644); err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "UPLOAD_ERROR", "Gagal menyimpan file foto", nil)
+		return
+	}
+
+	currentUser, err := h.service.GetProfile(r.Context(), userID)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+
+	publicURL := fmt.Sprintf("%s/uploads/avatars/%s", h.baseURL, fileName)
+	updated, err := h.service.UpdateProfile(r.Context(), userID, application.UpdateProfileInput{
+		FullName:       currentUser.FullName,
+		AvatarURL:      &publicURL,
+		SpiceTolerance: currentUser.SpiceTolerance,
+	})
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"user": updated})
 }
 
 func (h *Handler) ensureService(w http.ResponseWriter) bool {

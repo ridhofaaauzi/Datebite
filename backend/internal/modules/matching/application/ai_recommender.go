@@ -12,6 +12,7 @@ import (
 
 type AIRecommendResponse struct {
 	Prompt                 string                      `json:"prompt"`
+	AIEngine               string                      `json:"aiEngine"`
 	InterpretedConstraints []string                    `json:"interpretedConstraints"`
 	Summary                string                      `json:"summary"`
 	Recommendations        []domain.MatchingResultItem `json:"recommendations"`
@@ -128,6 +129,16 @@ func RecommendByPrompt(
 	foods []domain.FoodCandidate,
 ) AIRecommendResponse {
 	pc := parseNaturalPrompt(prompt)
+	return rankWithConstraints(prompt, "local", pc, members, foods)
+}
+
+func rankWithConstraints(
+	prompt string,
+	engine string,
+	pc parsedConstraints,
+	members []domain.MemberPreferenceSnapshot,
+	foods []domain.FoodCandidate,
+) AIRecommendResponse {
 
 	disliked := make(map[string]bool)
 	maxSafeSpice := 3
@@ -240,6 +251,7 @@ func RecommendByPrompt(
 
 	return AIRecommendResponse{
 		Prompt:                 prompt,
+		AIEngine:               engine,
 		InterpretedConstraints: pc.labels,
 		Summary:                summary,
 		Recommendations:        candidates,
@@ -255,6 +267,29 @@ func (s *Service) RecommendByAI(ctx context.Context, userID, prompt string) (*AI
 	roomCtx, err := s.repo.LoadActiveRoomContext(ctx, userID)
 	if err != nil {
 		return nil, err
+	}
+
+	if s.aiExtractor != nil {
+		if extracted, extErr := s.aiExtractor.ExtractConstraints(ctx, trimmed); extErr == nil && extracted != nil {
+			pc := parsedConstraints{
+				maxSpice:         extracted.MaxSpice,
+				preferSpicy:      extracted.PreferSpicy,
+				maxBudgetTier:    extracted.MaxBudgetTier,
+				preferLight:      extracted.PreferLight,
+				preferHeavy:      extracted.PreferHeavy,
+				boostCategories:  map[string]bool{},
+				excludedKeywords: extracted.ExcludedKeywords,
+				labels:           extracted.Labels,
+			}
+			for _, slug := range extracted.BoostCategories {
+				pc.boostCategories[strings.ToLower(strings.TrimSpace(slug))] = true
+			}
+			if len(pc.labels) == 0 {
+				pc.labels = []string{"Dianalisis Gemini AI"}
+			}
+			res := rankWithConstraints(trimmed, "gemini", pc, roomCtx.Members, roomCtx.Foods)
+			return &res, nil
+		}
 	}
 
 	res := RecommendByPrompt(trimmed, roomCtx.Members, roomCtx.Foods)

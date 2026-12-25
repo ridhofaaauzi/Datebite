@@ -20,14 +20,20 @@ type TerserahInput struct {
 }
 
 type Service struct {
-	repo domain.Repository
-	hub  *RoomHub
+	repo        domain.Repository
+	hub         *RoomHub
+	aiExtractor domain.AIConstraintExtractor
 }
 
-func NewService(repo domain.Repository) *Service {
+func NewService(repo domain.Repository, aiExtractor ...domain.AIConstraintExtractor) *Service {
+	var ext domain.AIConstraintExtractor
+	if len(aiExtractor) > 0 {
+		ext = aiExtractor[0]
+	}
 	return &Service{
-		repo: repo,
-		hub:  NewRoomHub(),
+		repo:        repo,
+		hub:         NewRoomHub(),
+		aiExtractor: ext,
 	}
 }
 

@@ -13,6 +13,7 @@ Thumbs.db
 # Backend (Go)
 backend/bin/
 backend/tmp/
+backend/uploads/
 backend/*.exe
 backend/coverage.out
 

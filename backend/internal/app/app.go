@@ -75,7 +75,13 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error)
 		preferenceSvc = preferenceapp.NewService(prefRepo)
 
 		matchingRepo := matchinginfra.NewPostgresRepository(pool)
-		matchingSvc = matchingapp.NewService(matchingRepo)
+		if cfg.GeminiAPIKey != "" {
+			geminiExt := matchinginfra.NewGeminiExtractor(cfg.GeminiAPIKey, cfg.GeminiModel)
+			matchingSvc = matchingapp.NewService(matchingRepo, geminiExt)
+			log.Info("ai recommender enabled", "engine", "gemini", "model", cfg.GeminiModel)
+		} else {
+			matchingSvc = matchingapp.NewService(matchingRepo)
+		}
 
 		restaurantRepo := restaurantinfra.NewPostgresRepository(pool)
 		var extProvider restaurantdom.ExternalProvider
