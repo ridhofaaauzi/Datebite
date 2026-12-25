@@ -51,9 +51,9 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:flex md:pb-0">
-      <aside className="hidden w-64 shrink-0 border-r border-border/70 bg-card p-5 md:flex md:flex-col">
-        <div className="mb-8 flex items-center gap-2">
+    <div className="min-h-screen bg-background pb-20 md:flex md:h-screen md:overflow-hidden md:pb-0">
+      <aside className="hidden w-64 shrink-0 border-r border-border/70 bg-card p-5 md:flex md:h-screen md:flex-col">
+        <div className="mb-6 flex shrink-0 items-center gap-2">
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-primary font-extrabold text-primary-foreground">
             DB
           </span>
@@ -65,7 +65,7 @@ export function AppLayout() {
           </div>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1">
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto pr-1">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -86,7 +86,7 @@ export function AppLayout() {
         </nav>
 
         {user && (
-          <div className="mt-4 border-t border-border/70 pt-4">
+          <div className="mt-4 shrink-0 border-t border-border/70 pt-4">
             <p className="truncate text-sm font-semibold">{user.fullName}</p>
             <p className="truncate text-xs text-muted-foreground">
               {user.email}
@@ -104,7 +104,7 @@ export function AppLayout() {
         )}
       </aside>
 
-      <div className="flex-1">
+      <div className="flex-1 md:h-screen md:overflow-y-auto">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/70 bg-card/90 px-4 py-3 backdrop-blur md:hidden">
           <div className="flex items-center gap-2">
             <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
