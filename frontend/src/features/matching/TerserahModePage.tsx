@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Compass, Dice5, RefreshCw, Users } from "lucide-react";
 import { Link } from "react-router-dom";
+import { FoodLoader } from "@/components/feedback/FoodLoader";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -121,11 +122,7 @@ export default function TerserahModePage() {
   });
 
   if (roomLoading) {
-    return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Memuat ruang makan...
-      </div>
-    );
+    return <FoodLoader message="Menyiapkan Terserah Mode..." />;
   }
 
   if (!room) {

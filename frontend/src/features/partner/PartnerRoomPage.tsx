@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, DoorOpen, Sparkles, UserPlus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
+import { FoodLoader } from "@/components/feedback/FoodLoader";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -111,11 +112,7 @@ export default function PartnerRoomPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Memuat informasi ruang makan...
-      </div>
-    );
+    return <FoodLoader message="Menyiapkan ruang makan berdua..." />;
   }
 
   return (

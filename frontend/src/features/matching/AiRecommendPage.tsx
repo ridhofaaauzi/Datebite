@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bot, Compass, Flame, Send, Sparkles, Users } from "lucide-react";
 import { Link } from "react-router-dom";
+import { FoodLoader } from "@/components/feedback/FoodLoader";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,11 +64,7 @@ export default function AiRecommendPage() {
   };
 
   if (roomLoading) {
-    return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Memuat ruang makan...
-      </div>
-    );
+    return <FoodLoader message="Menyiapkan DateBite AI..." />;
   }
 
   if (!room) {

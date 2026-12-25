@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { FoodLoader } from "@/components/feedback/FoodLoader";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -215,11 +216,7 @@ export default function FoodMatchingPage() {
   };
 
   if (roomLoading) {
-    return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Memuat ruang makan...
-      </div>
-    );
+    return <FoodLoader message="Menyiapkan sesi Food Matching..." />;
   }
 
   if (!room) {

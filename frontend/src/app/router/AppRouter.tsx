@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { FoodLoader } from "@/components/feedback/FoodLoader";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/features/auth/AuthContext";
 
@@ -30,11 +31,7 @@ const SplitBillPage = lazy(
 );
 
 function PageLoader() {
-  return (
-    <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
-      Memuat halaman...
-    </div>
-  );
+  return <FoodLoader fullScreen message="Menyiapkan meja berdua..." />;
 }
 
 function ProtectedRoute({ children }: { children: ReactNode }) {

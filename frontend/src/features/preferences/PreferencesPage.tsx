@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Flame, Save, ThumbsDown, ThumbsUp } from "lucide-react";
+import { CardGridSkeleton } from "@/components/feedback/FoodLoader";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -102,8 +103,14 @@ export default function PreferencesPage() {
 
   if (catalogQuery.isLoading || prefsQuery.isLoading) {
     return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Memuat daftar makanan dan preferensimu...
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-extrabold">Preferensi Makanan</h1>
+          <p className="text-sm text-muted-foreground">
+            Memuat daftar makanan dan preferensimu...
+          </p>
+        </div>
+        <CardGridSkeleton count={6} />
       </div>
     );
   }

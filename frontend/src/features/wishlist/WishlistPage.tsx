@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Heart, Navigation, Star, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { CardGridSkeleton } from "@/components/feedback/FoodLoader";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,9 +89,7 @@ export default function WishlistPage() {
       </Tabs>
 
       {isLoading ? (
-        <div className="py-12 text-center text-sm text-muted-foreground">
-          Memuat daftar wishlist...
-        </div>
+        <CardGridSkeleton count={4} />
       ) : items.length === 0 ? (
         <Card className="space-y-3 p-8 text-center">
           <Heart className="mx-auto h-8 w-8 text-primary/70" />

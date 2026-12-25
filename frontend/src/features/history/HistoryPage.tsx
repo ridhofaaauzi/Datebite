@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Dice5, MapPin, Sparkles, TrendingUp } from "lucide-react";
+import { CardGridSkeleton } from "@/components/feedback/FoodLoader";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -30,8 +31,14 @@ export default function HistoryPage() {
 
   if (isLoading) {
     return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Memuat riwayat makan bersama...
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-extrabold">Riwayat Makan Bersama</h1>
+          <p className="text-sm text-muted-foreground">
+            Memuat riwayat kunjungan dan sesi matching...
+          </p>
+        </div>
+        <CardGridSkeleton count={4} />
       </div>
     );
   }

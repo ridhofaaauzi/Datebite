@@ -10,6 +10,7 @@ import {
   Star,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
+import { CardGridSkeleton } from "@/components/feedback/FoodLoader";
 import { useToast } from "@/components/feedback/ToastContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -198,9 +199,7 @@ export default function RestaurantFinderPage() {
       </Card>
 
       {isLoading ? (
-        <div className="py-12 text-center text-sm text-muted-foreground">
-          Mencari restoran yang cocok...
-        </div>
+        <CardGridSkeleton count={4} />
       ) : (data?.restaurants.length ?? 0) === 0 ? (
         <Card className="p-6 text-center text-sm text-muted-foreground">
           Belum ditemukan restoran yang cocok dengan pencarianmu. Coba kata
