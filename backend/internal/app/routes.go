@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/datebite/backend/internal/middleware"
 	historyhttp "github.com/datebite/backend/internal/modules/history/delivery/http"
@@ -51,7 +52,10 @@ func (a *App) buildRoutes() http.Handler {
 	secureCookie := a.cfg.Env == "production"
 
 	r.Route("/api/v1", func(v1 chi.Router) {
-		identityhttp.NewHandler(a.identityService, requireAuth, a.cfg.JWTRefreshTTL, secureCookie).RegisterRoutes(v1)
+		if a.cfg.Env != "test" {
+			v1.Use(middleware.RateLimit(120, time.Minute))
+		}
+		identityhttp.NewHandler(a.identityService, requireAuth, a.cfg.JWTRefreshTTL, secureCookie, a.cfg.CookieSameSite).RegisterRoutes(v1)
 		partnerhttp.NewHandler(a.partnerService, requireAuth).RegisterRoutes(v1)
 		preferencehttp.NewHandler(a.preferenceService, requireAuth).RegisterRoutes(v1)
 		matchinghttp.NewHandler(a.matchingService, requireAuth, a.tokenManager.VerifyAccessToken).RegisterRoutes(v1)

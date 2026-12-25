@@ -19,6 +19,7 @@ type Config struct {
 	JWTRefreshSecret   string
 	JWTAccessTTL       time.Duration
 	JWTRefreshTTL      time.Duration
+	CookieSameSite     string
 	RestaurantProvider string
 	GooglePlacesAPIKey string
 }
@@ -40,6 +41,7 @@ func Load() (Config, error) {
 		JWTRefreshSecret:   envString("JWT_REFRESH_SECRET", "dev-refresh-secret-change-in-prod"),
 		JWTAccessTTL:       time.Duration(accessTTLMin) * time.Minute,
 		JWTRefreshTTL:      time.Duration(refreshTTLHours) * time.Hour,
+		CookieSameSite:     strings.ToLower(envString("COOKIE_SAME_SITE", "lax")),
 		RestaurantProvider: envString("RESTAURANT_PROVIDER", "mock"),
 		GooglePlacesAPIKey: os.Getenv("GOOGLE_PLACES_API_KEY"),
 	}

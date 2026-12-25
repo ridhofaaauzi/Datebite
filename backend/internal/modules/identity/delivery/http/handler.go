@@ -19,6 +19,7 @@ type Handler struct {
 	authMW       func(http.Handler) http.Handler
 	refreshTTL   time.Duration
 	secureCookie bool
+	sameSiteMode http.SameSite
 }
 
 func NewHandler(
@@ -26,12 +27,19 @@ func NewHandler(
 	authMW func(http.Handler) http.Handler,
 	refreshTTL time.Duration,
 	secureCookie bool,
+	sameSite string,
 ) *Handler {
+	mode := http.SameSiteLaxMode
+	if sameSite == "none" {
+		mode = http.SameSiteNoneMode
+		secureCookie = true
+	}
 	return &Handler{
 		service:      service,
 		authMW:       authMW,
 		refreshTTL:   refreshTTL,
 		secureCookie: secureCookie,
+		sameSiteMode: mode,
 	}
 }
 
@@ -210,7 +218,7 @@ func (h *Handler) setRefreshCookie(w http.ResponseWriter, rawToken string) {
 		Path:     "/api/v1/auth",
 		HttpOnly: true,
 		Secure:   h.secureCookie,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: h.sameSiteMode,
 		MaxAge:   int(h.refreshTTL.Seconds()),
 	})
 }
@@ -222,7 +230,7 @@ func (h *Handler) clearRefreshCookie(w http.ResponseWriter) {
 		Path:     "/api/v1/auth",
 		HttpOnly: true,
 		Secure:   h.secureCookie,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: h.sameSiteMode,
 		MaxAge:   -1,
 	})
 }

@@ -15,6 +15,23 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth/AuthContext";
 import { ApiError } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+
+function getPasswordStrength(password: string): {
+  level: 0 | 1 | 2 | 3;
+  label: string;
+  color: string;
+} {
+  if (!password) return { level: 0, label: "", color: "bg-secondary" };
+  let score = 0;
+  if (password.length >= 8) score++;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
+  if (/[0-9]/.test(password) || /[^A-Za-z0-9]/.test(password)) score++;
+
+  if (score <= 1) return { level: 1, label: "Lemah", color: "bg-destructive" };
+  if (score === 2) return { level: 2, label: "Sedang", color: "bg-amber-500" };
+  return { level: 3, label: "Kuat", color: "bg-emerald-500" };
+}
 
 export default function AuthPage() {
   const { isAuthenticated, login, register } = useAuth();
@@ -31,7 +48,9 @@ export default function AuthPage() {
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [regConfirmPassword, setRegConfirmPassword] = useState("");
   const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirm, setShowRegConfirm] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -40,6 +59,8 @@ export default function AuthPage() {
   if (isAuthenticated) {
     return <Navigate to={redirectTo} replace />;
   }
+
+  const strength = getPasswordStrength(regPassword);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -66,6 +87,14 @@ export default function AuthPage() {
     e.preventDefault();
     setErrorMessage(null);
     setFieldErrors({});
+
+    if (regPassword !== regConfirmPassword) {
+      setFieldErrors({
+        confirmPassword: "Konfirmasi password tidak cocok",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       await register({
@@ -250,9 +279,71 @@ export default function AuthPage() {
                       )}
                     </button>
                   </div>
+                  {regPassword && (
+                    <div className="space-y-1 pt-0.5">
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[1, 2, 3].map((step) => (
+                          <div
+                            key={step}
+                            className={cn(
+                              "h-1.5 rounded-full transition-colors",
+                              strength.level >= step
+                                ? strength.color
+                                : "bg-secondary"
+                            )}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-[11px] font-medium text-muted-foreground">
+                        Kekuatan password:{" "}
+                        <span className="font-semibold text-foreground">
+                          {strength.label}
+                        </span>
+                      </p>
+                    </div>
+                  )}
                   {fieldErrors.password && (
                     <p className="text-xs text-destructive">
                       {fieldErrors.password}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-confirm-password">
+                    Konfirmasi Password
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="reg-confirm-password"
+                      type={showRegConfirm ? "text" : "password"}
+                      required
+                      minLength={8}
+                      placeholder="Ketik ulang passwordmu"
+                      className="pr-11"
+                      value={regConfirmPassword}
+                      onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegConfirm((prev) => !prev)}
+                      aria-label={
+                        showRegConfirm
+                          ? "Sembunyikan konfirmasi password"
+                          : "Tampilkan konfirmasi password"
+                      }
+                      className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {showRegConfirm ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                  {fieldErrors.confirmPassword && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.confirmPassword}
                     </p>
                   )}
                 </div>
