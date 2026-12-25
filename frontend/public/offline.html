@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FF6B4A" />
+    <title>DateBite — Sedang Offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff8f2;
+        color: #2b1f1b;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      .card {
+        max-width: 380px;
+        background: #ffffff;
+        border: 1px solid #e8d7c8;
+        border-radius: 24px;
+        padding: 28px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(43, 31, 27, 0.06);
+      }
+      .emoji {
+        font-size: 40px;
+        margin-bottom: 12px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #7c6a63;
+        line-height: 1.5;
+      }
+      button {
+        border: none;
+        background: #ff6b4a;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 14px;
+        padding: 12px 20px;
+        border-radius: 16px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="emoji">🍜</div>
+      <h1>Koneksi Internet Terputus</h1>
+      <p>
+        DateBite membutuhkan internet untuk mencocokkan selera dan mencari
+        restoran terdekat. Coba hubungkan kembali jaringanmu ya!
+      </p>
+      <button onclick="window.location.reload()">Coba Lagi</button>
+    </div>
+  </body>
+</html>

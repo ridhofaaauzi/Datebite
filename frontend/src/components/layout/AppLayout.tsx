@@ -4,6 +4,7 @@ import {
   Bot,
   Compass,
   Dice5,
+  Download,
   Heart,
   History,
   Home,
@@ -23,6 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAuth } from "@/features/auth/AuthContext";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -41,6 +43,7 @@ const navItems = [
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const { canInstall, install } = usePwaInstall();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -84,6 +87,18 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+
+        {canInstall && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-3 w-full shrink-0"
+            onClick={() => void install()}
+          >
+            <Download className="h-4 w-4 text-primary" />
+            Install DateBite
+          </Button>
+        )}
 
         {user && (
           <div className="mt-4 shrink-0 border-t border-border/70 pt-4">
