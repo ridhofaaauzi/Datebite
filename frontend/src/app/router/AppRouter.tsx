@@ -22,6 +22,12 @@ const RestaurantFinderPage = lazy(
 const WishlistPage = lazy(() => import("@/features/wishlist/WishlistPage"));
 const HistoryPage = lazy(() => import("@/features/history/HistoryPage"));
 const ProfilePage = lazy(() => import("@/features/profile/ProfilePage"));
+const AiRecommendPage = lazy(
+  () => import("@/features/matching/AiRecommendPage")
+);
+const SplitBillPage = lazy(
+  () => import("@/features/split-bill/SplitBillPage")
+);
 
 function PageLoader() {
   return (
@@ -71,6 +77,8 @@ export function AppRouter() {
           <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/ai" element={<AiRecommendPage />} />
+          <Route path="/split-bill" element={<SplitBillPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

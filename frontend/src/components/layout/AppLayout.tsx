@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
+  Bot,
   Compass,
   Dice5,
   Heart,
@@ -8,6 +9,7 @@ import {
   Home,
   LogOut,
   Menu,
+  Receipt,
   SlidersHorizontal,
   Sparkles,
   UserCircle2,
@@ -29,9 +31,11 @@ const navItems = [
   { to: "/preferences", label: "Selera", icon: SlidersHorizontal },
   { to: "/matching", label: "Match", icon: Sparkles },
   { to: "/terserah", label: "Terserah", icon: Dice5 },
+  { to: "/ai", label: "Tanya AI", icon: Bot },
   { to: "/restaurants", label: "Restoran", icon: Compass },
   { to: "/wishlist", label: "Wishlist", icon: Heart },
   { to: "/history", label: "Riwayat", icon: History },
+  { to: "/split-bill", label: "Split Bill", icon: Receipt },
   { to: "/profile", label: "Profil", icon: UserCircle2 },
 ];
 

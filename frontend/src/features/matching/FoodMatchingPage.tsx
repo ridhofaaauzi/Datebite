@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -7,6 +7,7 @@ import {
   Heart,
   LayoutGrid,
   Layers,
+  Radio,
   SkipForward,
   Sparkles,
   Users,
@@ -23,6 +24,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  castCollaborativeVote,
+  getMatchingSession,
+  getRoomEventsUrl,
   selectMatchingFood,
   startMatchingSession,
   type MatchingSession,
@@ -49,11 +53,72 @@ export default function FoodMatchingPage() {
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<"deck" | "grid">("deck");
   const [swipeAnim, setSwipeAnim] = useState<"idle" | "left" | "right">("idle");
+  const [liveConnected, setLiveConnected] = useState(false);
 
   const { data: room, isLoading: roomLoading } = useQuery({
     queryKey: queryKeys.partnerRoom,
     queryFn: fetchCurrentRoom,
   });
+
+  useEffect(() => {
+    if (!room) return;
+    const url = getRoomEventsUrl();
+    if (!url) return;
+
+    const es = new EventSource(url);
+    es.addEventListener("connected", () => setLiveConnected(true));
+    es.addEventListener("session_started", (e) => {
+      try {
+        const data = JSON.parse((e as MessageEvent).data) as {
+          sessionId?: string;
+          message?: string;
+        };
+        if (data.sessionId) {
+          getMatchingSession(data.sessionId)
+            .then((s) => {
+              setSession(s);
+              setSkippedIds([]);
+            })
+            .catch(() => {});
+        }
+        if (data.message) notify(data.message, "info");
+      } catch {
+        // ignore malformed event
+      }
+    });
+    es.addEventListener("vote_cast", (e) => {
+      try {
+        const data = JSON.parse((e as MessageEvent).data) as {
+          message?: string;
+        };
+        if (data.message) notify(data.message, "info");
+      } catch {
+        // ignore
+      }
+    });
+    es.addEventListener("match_found", (e) => {
+      try {
+        const data = JSON.parse((e as MessageEvent).data) as {
+          sessionId?: string;
+          message?: string;
+        };
+        if (data.sessionId) {
+          getMatchingSession(data.sessionId)
+            .then((s) => setSession(s))
+            .catch(() => {});
+        }
+        if (data.message) notify(data.message, "success");
+      } catch {
+        // ignore
+      }
+    });
+    es.onerror = () => setLiveConnected(false);
+
+    return () => {
+      es.close();
+      setLiveConnected(false);
+    };
+  }, [room, notify]);
 
   const { data: catalog } = useQuery({
     queryKey: queryKeys.foods,
@@ -101,6 +166,35 @@ export default function FoodMatchingPage() {
     },
   });
 
+  const voteMutation = useMutation({
+    mutationFn: ({
+      sessionId,
+      foodId,
+    }: {
+      sessionId: string;
+      foodId: string;
+    }) => castCollaborativeVote(sessionId, foodId),
+    onSuccess: (res) => {
+      setSession(res.session);
+      setSwipeAnim("idle");
+      if (res.matched) {
+        notify("It's a Match! Kalian berdua sepakat!", "success");
+      } else {
+        notify(
+          `Vote tersimpan (${res.votesCount}/${res.needed}). Menunggu partner memilih!`,
+          "info"
+        );
+      }
+    },
+    onError: (err) => {
+      setSwipeAnim("idle");
+      notify(
+        err instanceof ApiError ? err.message : "Gagal mengirim vote",
+        "error"
+      );
+    },
+  });
+
   const handleDeckSkip = (foodId: string) => {
     setSwipeAnim("left");
     window.setTimeout(() => {
@@ -112,7 +206,11 @@ export default function FoodMatchingPage() {
   const handleDeckSelect = (sessionId: string, foodId: string) => {
     setSwipeAnim("right");
     window.setTimeout(() => {
-      selectMutation.mutate({ sessionId, foodId });
+      if (room && room.members.length >= 2) {
+        voteMutation.mutate({ sessionId, foodId });
+      } else {
+        selectMutation.mutate({ sessionId, foodId });
+      }
     }, 180);
   };
 
@@ -154,7 +252,15 @@ export default function FoodMatchingPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">Food Matching</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-extrabold">Food Matching</h1>
+            {liveConnected && (
+              <Badge variant="default" className="gap-1">
+                <Radio className="h-3 w-3 animate-pulse text-primary" />
+                Live Ruang
+              </Badge>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground">
             Sistem akan mencari irisan selera kalian di{" "}
             <strong>{room.name}</strong> dan otomatis mengeluarkan semua makanan

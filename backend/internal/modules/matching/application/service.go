@@ -21,10 +21,102 @@ type TerserahInput struct {
 
 type Service struct {
 	repo domain.Repository
+	hub  *RoomHub
 }
 
 func NewService(repo domain.Repository) *Service {
-	return &Service{repo: repo}
+	return &Service{
+		repo: repo,
+		hub:  NewRoomHub(),
+	}
+}
+
+func (s *Service) Hub() *RoomHub {
+	return s.hub
+}
+
+func (s *Service) ActiveRoomID(ctx context.Context, userID string) (string, error) {
+	roomCtx, err := s.repo.LoadActiveRoomContext(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	return roomCtx.RoomID, nil
+}
+
+type VoteResult struct {
+	Matched    bool                    `json:"matched"`
+	VotesCount int                     `json:"votesCount"`
+	Needed     int                     `json:"needed"`
+	Session    *domain.MatchingSession `json:"session"`
+}
+
+func (s *Service) CastCollaborativeVote(ctx context.Context, sessionID, foodID, userID string) (*VoteResult, error) {
+	if strings.TrimSpace(sessionID) == "" || strings.TrimSpace(foodID) == "" {
+		return nil, sharederr.ErrValidation
+	}
+
+	session, err := s.repo.GetSessionForMember(ctx, sessionID, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	roomCtx, err := s.repo.LoadActiveRoomContext(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	needed := len(roomCtx.Members)
+	if needed < 1 {
+		needed = 1
+	}
+
+	votes := s.hub.RecordVote(sessionID, foodID, userID)
+	foodName := ""
+	for _, r := range session.Results {
+		if r.FoodID == foodID {
+			foodName = r.FoodName
+			break
+		}
+	}
+
+	if votes >= needed {
+		updated, err := s.repo.SelectFoodForMember(ctx, sessionID, foodID, userID)
+		if err != nil {
+			return nil, err
+		}
+		s.hub.Publish(RoomEvent{
+			Type:      "match_found",
+			RoomID:    session.RoomID,
+			SessionID: session.ID,
+			FoodID:    foodID,
+			FoodName:  foodName,
+			ActorID:   userID,
+			Message:   "It's a Match! Kalian sepakat memilih " + foodName + "!",
+		})
+		return &VoteResult{
+			Matched:    true,
+			VotesCount: votes,
+			Needed:     needed,
+			Session:    updated,
+		}, nil
+	}
+
+	s.hub.Publish(RoomEvent{
+		Type:      "vote_cast",
+		RoomID:    session.RoomID,
+		SessionID: session.ID,
+		FoodID:    foodID,
+		FoodName:  foodName,
+		ActorID:   userID,
+		Message:   "Partner menyukai " + foodName + "! Giliranmu memilih.",
+	})
+
+	return &VoteResult{
+		Matched:    false,
+		VotesCount: votes,
+		Needed:     needed,
+		Session:    session,
+	}, nil
 }
 
 func (s *Service) StartMatching(ctx context.Context, userID string, input StartMatchingInput) (*domain.MatchingSession, error) {

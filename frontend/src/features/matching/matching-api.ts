@@ -1,4 +1,7 @@
-import { apiRequest } from "@/lib/api-client";
+import { apiRequest, getAccessToken } from "@/lib/api-client";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api/v1";
 
 export interface MatchingResultItem {
   foodId: string;
@@ -37,6 +40,20 @@ export interface TerserahResponse {
   message: string;
 }
 
+export interface AIRecommendResponse {
+  prompt: string;
+  interpretedConstraints: string[];
+  summary: string;
+  recommendations: MatchingResultItem[];
+}
+
+export interface VoteResult {
+  matched: boolean;
+  votesCount: number;
+  needed: number;
+  session: MatchingSession;
+}
+
 export async function startMatchingSession(payload: {
   budgetTier?: number;
   categoryId?: string;
@@ -47,6 +64,15 @@ export async function startMatchingSession(payload: {
       method: "POST",
       body: JSON.stringify(payload),
     }
+  );
+  return res.session;
+}
+
+export async function getMatchingSession(
+  sessionId: string
+): Promise<MatchingSession> {
+  const res = await apiRequest<{ session: MatchingSession }>(
+    `/matching/sessions/${sessionId}`
   );
   return res.session;
 }
@@ -65,6 +91,16 @@ export async function selectMatchingFood(
   return res.session;
 }
 
+export async function castCollaborativeVote(
+  sessionId: string,
+  foodId: string
+): Promise<VoteResult> {
+  return apiRequest<VoteResult>(`/matching/sessions/${sessionId}/vote`, {
+    method: "POST",
+    body: JSON.stringify({ foodId }),
+  });
+}
+
 export async function runTerserahMode(payload: {
   budgetTier?: number;
   categoryId?: string;
@@ -74,4 +110,19 @@ export async function runTerserahMode(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function requestAIRecommendation(
+  prompt: string
+): Promise<AIRecommendResponse> {
+  return apiRequest<AIRecommendResponse>("/matching/ai-recommend", {
+    method: "POST",
+    body: JSON.stringify({ prompt }),
+  });
+}
+
+export function getRoomEventsUrl(): string | null {
+  const token = getAccessToken();
+  if (!token) return null;
+  return `${API_BASE_URL}/matching/rooms/events?token=${encodeURIComponent(token)}`;
 }

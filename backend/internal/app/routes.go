@@ -54,7 +54,7 @@ func (a *App) buildRoutes() http.Handler {
 		identityhttp.NewHandler(a.identityService, requireAuth, a.cfg.JWTRefreshTTL, secureCookie).RegisterRoutes(v1)
 		partnerhttp.NewHandler(a.partnerService, requireAuth).RegisterRoutes(v1)
 		preferencehttp.NewHandler(a.preferenceService, requireAuth).RegisterRoutes(v1)
-		matchinghttp.NewHandler(a.matchingService, requireAuth).RegisterRoutes(v1)
+		matchinghttp.NewHandler(a.matchingService, requireAuth, a.tokenManager.VerifyAccessToken).RegisterRoutes(v1)
 		restauranthttp.NewHandler(a.restaurantService, requireAuth).RegisterRoutes(v1)
 		wishlisthttp.NewHandler(a.wishlistService, requireAuth).RegisterRoutes(v1)
 		historyhttp.NewHandler(a.historyService, requireAuth).RegisterRoutes(v1)
