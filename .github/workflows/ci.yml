@@ -35,6 +35,10 @@ jobs:
           cache-dependency-path: backend/go.sum
       - name: Go Vet
         run: go vet ./...
+      - name: Run DB Migrations
+        env:
+          DATABASE_URL: postgres://datebite:datebite_secret@localhost:5432/datebite_test?sslmode=disable
+        run: go run ./cmd/migrate -dir up
       - name: Go Test
         env:
           DATABASE_URL: postgres://datebite:datebite_secret@localhost:5432/datebite_test?sslmode=disable
