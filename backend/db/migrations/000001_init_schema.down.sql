@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS eating_histories;
+DROP TABLE IF EXISTS wishlists;
+DROP TABLE IF EXISTS restaurants;
+DROP TABLE IF EXISTS matching_results;
+DROP TABLE IF EXISTS matching_sessions;
+DROP TABLE IF EXISTS user_food_preferences;
+DROP TABLE IF EXISTS foods;
+DROP TABLE IF EXISTS food_categories;
+DROP TABLE IF EXISTS partner_members;
+DROP TABLE IF EXISTS partner_rooms;
+DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS users;

@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: DateBite API
+  version: 0.1.0
+  description: REST API untuk DateBite (Less Thinking, More Eating) MVP.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+paths:
+  /auth/register:
+    post:
+      summary: Registrasi pengguna baru
+      tags: [Identity]
+      responses:
+        "201":
+          description: Pengguna berhasil terdaftar
+  /auth/login:
+    post:
+      summary: Login pengguna
+      tags: [Identity]
+      responses:
+        "200":
+          description: Login berhasil
+  /partner-rooms:
+    post:
+      summary: Membuat ruang makan bersama
+      tags: [Partner]
+      responses:
+        "201":
+          description: Ruang berhasil dibuat dengan kode undangan unik
+  /partner-rooms/join:
+    post:
+      summary: Bergabung ke ruang bersama dengan kode undangan
+      tags: [Partner]
+      responses:
+        "200":
+          description: Berhasil bergabung ke ruang
+  /preferences:
+    get:
+      summary: Melihat preferensi makanan pengguna
+      tags: [Preference]
+      responses:
+        "200":
+          description: Daftar preferensi pengguna
+    put:
+      summary: Memperbarui preferensi makanan pengguna
+      tags: [Preference]
+      responses:
+        "200":
+          description: Preferensi diperbarui
+  /matching/sessions:
+    post:
+      summary: Memulai sesi Food Matching
+      tags: [Matching]
+      responses:
+        "201":
+          description: Sesi matching dibuat
+  /matching/sessions/{sessionID}:
+    get:
+      summary: Melihat hasil Food Matching
+      tags: [Matching]
+      parameters:
+        - name: sessionID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detail sesi dan kandidat makanan
+  /matching/terserah:
+    post:
+      summary: Menjalankan Terserah Mode
+      tags: [Matching]
+      responses:
+        "200":
+          description: Rekomendasi acak terfilter beserta alternatif
+  /restaurants:
+    get:
+      summary: Mencari restoran berdasarkan makanan, lokasi, dan budget
+      tags: [Restaurant]
+      responses:
+        "200":
+          description: Daftar restoran yang relevan
+  /wishlists:
+    get:
+      summary: Melihat daftar wishlist restoran
+      tags: [Wishlist]
+      responses:
+        "200":
+          description: Daftar wishlist
+    post:
+      summary: Menyimpan restoran ke wishlist
+      tags: [Wishlist]
+      responses:
+        "201":
+          description: Restoran disimpan ke wishlist
+  /history:
+    get:
+      summary: Melihat riwayat sesi & tempat makan bersama
+      tags: [History]
+      responses:
+        "200":
+          description: Daftar riwayat makan bersama

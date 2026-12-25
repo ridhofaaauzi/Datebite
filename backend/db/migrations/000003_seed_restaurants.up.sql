@@ -1,0 +1,22 @@
+-- Seed initial Indonesian restaurants for DateBite MVP local/fallback provider
+
+INSERT INTO restaurants (
+    external_provider, external_id, name, address, latitude, longitude,
+    budget_tier, price_range_label, rating, google_maps_url, food_tags
+) VALUES
+    ('seed', 'rest-bakso-boedjangan', 'Bakso Boedjangan Kemang', 'Jl. Kemang Raya No. 45, Jakarta Selatan', -6.2607, 106.8133, 1, 'Rp25.000–Rp45.000', 4.6, 'https://www.google.com/maps/dir/?api=1&destination=-6.2607,106.8133', ARRAY['bakso', 'mie ayam', 'berkuah']),
+    ('seed', 'rest-mie-ayam-gondangdia', 'Bakmi Gondangdia', 'Jl. RP. Soeroso No. 36, Menteng, Jakarta Pusat', -6.1889, 106.8331, 1, 'Rp25.000–Rp48.000', 4.7, 'https://www.google.com/maps/dir/?api=1&destination=-6.1889,106.8331', ARRAY['mie ayam', 'bakso', 'nasi goreng']),
+    ('seed', 'rest-sate-senayan', 'Sate Khas Senayan', 'Jl. Pakubuwono VI No. 6, Kebayoran Baru, Jakarta Selatan', -6.2383, 106.7918, 2, 'Rp55.000–Rp95.000', 4.7, 'https://www.google.com/maps/dir/?api=1&destination=-6.2383,106.7918', ARRAY['sate ayam', 'soto ayam', 'nasi goreng']),
+    ('seed', 'rest-seblak-jeletet', 'Seblak Jeletet Murni', 'Jl. Pademangan IV Gang 4, Jakarta Utara', -6.1352, 106.8439, 1, 'Rp20.000–Rp40.000', 4.5, 'https://www.google.com/maps/dir/?api=1&destination=-6.1352,106.8439', ARRAY['seblak', 'berkuah', 'pedas']),
+    ('seed', 'rest-ramen-ya', 'RamenYA! Senayan City', 'Senayan City Mall Lt. LG, Jl. Asia Afrika, Jakarta Pusat', -6.2273, 106.7975, 2, 'Rp50.000–Rp90.000', 4.6, 'https://www.google.com/maps/dir/?api=1&destination=-6.2273,106.7975', ARRAY['ramen', 'berkuah', 'japanese']),
+    ('seed', 'rest-ayam-geprek-bensu', 'Geprek Bensu Tebet', 'Jl. Tebet Raya No. 64, Jakarta Selatan', -6.2286, 106.8511, 1, 'Rp22.000–Rp45.000', 4.4, 'https://www.google.com/maps/dir/?api=1&destination=-6.2286,106.8511', ARRAY['ayam geprek', 'pecel lele', 'bakar']),
+    ('seed', 'rest-pagi-sore', 'RM Pagi Sore Cipete', 'Jl. Cipete Raya No. 2, Jakarta Selatan', -6.2764, 106.8035, 2, 'Rp50.000–Rp100.000', 4.8, 'https://www.google.com/maps/dir/?api=1&destination=-6.2764,106.8035', ARRAY['nasi padang', 'nasi & mie']),
+    ('seed', 'rest-sushi-tei', 'Sushi Tei Plaza Indonesia', 'Plaza Indonesia Lt. 3, Jl. M.H. Thamrin, Jakarta Pusat', -6.1935, 106.8219, 3, 'Rp110.000–Rp195.000', 4.8, 'https://www.google.com/maps/dir/?api=1&destination=-6.1935,106.8219', ARRAY['sushi', 'ramen', 'japanese']),
+    ('seed', 'rest-pochajjang', 'Pochajjang Korean BBQ Gandaria', 'Jl. Gandaria I No. 20, Jakarta Selatan', -6.2442, 106.7839, 3, 'Rp120.000–Rp190.000', 4.5, 'https://www.google.com/maps/dir/?api=1&destination=-6.2442,106.7839', ARRAY['korean bbq', 'japanese', 'bakar']),
+    ('seed', 'rest-lawless-burger', 'Lawless Burgerbar Kemang', 'Jl. Kemang Selatan VIII No. 67H, Jakarta Selatan', -6.2658, 106.8152, 2, 'Rp65.000–Rp110.000', 4.7, 'https://www.google.com/maps/dir/?api=1&destination=-6.2658,106.8152', ARRAY['burger', 'western', 'steak']),
+    ('seed', 'rest-holy-cow', 'Steak Hotel by HOLYCOW! Senopati', 'Jl. Senopati No. 92, Kebayoran Baru, Jakarta Selatan', -6.2314, 106.8112, 3, 'Rp130.000–Rp220.000', 4.7, 'https://www.google.com/maps/dir/?api=1&destination=-6.2314,106.8112', ARRAY['steak', 'pasta', 'western']),
+    ('seed', 'rest-bandar-djakarta', 'Bandar Djakarta Ancol', 'Taman Impian Jaya Ancol, Pintu Timur, Jakarta Utara', -6.1225, 106.8422, 3, 'Rp120.000–Rp200.000', 4.6, 'https://www.google.com/maps/dir/?api=1&destination=-6.1225,106.8422', ARRAY['seafood bakar', 'seafood']),
+    ('seed', 'rest-haka-dimsum', 'Haka Dimsum Shop Kemang', 'Jl. Kemang Selatan VIII No. 44A, Jakarta Selatan', -6.2662, 106.8148, 2, 'Rp45.000–Rp85.000', 4.6, 'https://www.google.com/maps/dir/?api=1&destination=-6.2662,106.8148', ARRAY['dimsum', 'cemilan', 'mie ayam']),
+    ('seed', 'rest-martabak-pecenongan', 'Martabak Pecenongan 78', 'Jl. Pecenongan No. 78, Gambir, Jakarta Pusat', -6.1653, 106.8264, 2, 'Rp45.000–Rp85.000', 4.7, 'https://www.google.com/maps/dir/?api=1&destination=-6.1653,106.8264', ARRAY['martabak', 'cemilan', 'dessert']),
+    ('seed', 'rest-kopi-tuku-dessert', 'Kopi Kalyan & Dessert Wijaya', 'Jl. Wijaya IX No. 21, Kebayoran Baru, Jakarta Selatan', -6.2456, 106.8034, 2, 'Rp50.000–Rp95.000', 4.6, 'https://www.google.com/maps/dir/?api=1&destination=-6.2456,106.8034', ARRAY['kopi', 'dessert', 'pasta'])
+ON CONFLICT (external_provider, external_id) DO NOTHING;

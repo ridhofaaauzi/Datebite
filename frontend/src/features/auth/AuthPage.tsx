@@ -1,0 +1,229 @@
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useToast } from "@/components/feedback/ToastContext";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/features/auth/AuthContext";
+import { ApiError } from "@/lib/api-client";
+
+export default function AuthPage() {
+  const { isAuthenticated, login, register } = useAuth();
+  const { notify } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo =
+    (location.state as { from?: string } | null)?.from ?? "/dashboard";
+
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  if (isAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
+  }
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setFieldErrors({});
+    setSubmitting(true);
+    try {
+      await login({ email: loginEmail, password: loginPassword });
+      notify("Berhasil masuk! Selamat datang kembali.", "success");
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+        setFieldErrors(err.fields ?? {});
+      } else {
+        setErrorMessage("Gagal terhubung ke server. Coba lagi.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRegister = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setFieldErrors({});
+    setSubmitting(true);
+    try {
+      await register({
+        fullName: regName,
+        email: regEmail,
+        password: regPassword,
+      });
+      notify("Akun berhasil dibuat! Yuk mulai DateBite.", "success");
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+        setFieldErrors(err.fields ?? {});
+      } else {
+        setErrorMessage("Gagal terhubung ke server. Coba lagi.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-8">
+      <Link
+        to="/"
+        className="mb-6 text-2xl font-extrabold tracking-tight text-primary"
+      >
+        DateBite
+      </Link>
+
+      <Card className="w-full max-w-md p-6">
+        <CardHeader className="text-center">
+          <CardTitle className="text-xl">Mulai Pilih Makanan Berdua</CardTitle>
+          <CardDescription>
+            Masuk ke akunmu atau daftar baru dalam beberapa detik.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <Tabs
+            defaultValue="login"
+            onValueChange={() => {
+              setErrorMessage(null);
+              setFieldErrors({});
+            }}
+          >
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="login">Masuk</TabsTrigger>
+              <TabsTrigger value="register">Daftar</TabsTrigger>
+            </TabsList>
+
+            {errorMessage && (
+              <div className="mt-4 rounded-2xl bg-destructive/10 px-4 py-2.5 text-xs font-medium text-destructive">
+                {errorMessage}
+              </div>
+            )}
+
+            <TabsContent value="login">
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="login-email">Email</Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    required
+                    placeholder="kamu@email.com"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                  />
+                  {fieldErrors.email && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="login-password">Password</Label>
+                  <Input
+                    id="login-password"
+                    type="password"
+                    required
+                    placeholder="Minimal 8 karakter"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                  />
+                  {fieldErrors.password && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.password}
+                    </p>
+                  )}
+                </div>
+
+                <Button type="submit" className="w-full" disabled={submitting}>
+                  {submitting ? "Memproses..." : "Masuk"}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="register">
+              <form onSubmit={handleRegister} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-name">Nama Lengkap</Label>
+                  <Input
+                    id="reg-name"
+                    type="text"
+                    required
+                    placeholder="Contoh: Nadia Putri"
+                    value={regName}
+                    onChange={(e) => setRegName(e.target.value)}
+                  />
+                  {fieldErrors.fullName && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.fullName}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-email">Email</Label>
+                  <Input
+                    id="reg-email"
+                    type="email"
+                    required
+                    placeholder="kamu@email.com"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                  />
+                  {fieldErrors.email && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-password">Password</Label>
+                  <Input
+                    id="reg-password"
+                    type="password"
+                    required
+                    minLength={8}
+                    placeholder="Minimal 8 karakter"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                  />
+                  {fieldErrors.password && (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.password}
+                    </p>
+                  )}
+                </div>
+
+                <Button type="submit" className="w-full" disabled={submitting}>
+                  {submitting ? "Mendaftar..." : "Buat Akun"}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
