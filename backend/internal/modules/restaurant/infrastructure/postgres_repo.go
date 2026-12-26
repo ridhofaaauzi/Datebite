@@ -25,17 +25,9 @@ func (r *PostgresRepository) SearchLocal(ctx context.Context, query domain.Searc
 		       rating, COALESCE(google_maps_url, ''), food_tags
 		FROM restaurants
 		WHERE ($1::smallint IS NULL OR budget_tier <= $1)
-		  AND (
-		      $2 = ''
-		      OR name ILIKE '%' || $2 || '%'
-		      OR EXISTS (
-		          SELECT 1 FROM unnest(food_tags) AS tag
-		          WHERE tag ILIKE '%' || $2 || '%' OR $2 ILIKE '%' || tag || '%'
-		      )
-		  )
 		ORDER BY rating DESC NULLS LAST, name ASC
-		LIMIT 30
-	`, query.BudgetTier, query.Food)
+		LIMIT 200
+	`, query.BudgetTier)
 	if err != nil {
 		return nil, fmt.Errorf("search local restaurants: %w", err)
 	}
@@ -50,10 +42,16 @@ func (r *PostgresRepository) SearchLocal(ctx context.Context, query domain.Searc
 		); err != nil {
 			return nil, fmt.Errorf("scan restaurant: %w", err)
 		}
+		if query.Food != "" && !domain.MatchesFoodQuery(rest.Name, rest.FoodTags, query.Food) {
+			continue
+		}
 		if rest.GoogleMapsURL == "" {
 			rest.GoogleMapsURL = fmt.Sprintf("https://www.google.com/maps/dir/?api=1&destination=%.6f,%.6f", rest.Latitude, rest.Longitude)
 		}
 		list = append(list, rest)
+		if len(list) >= 30 {
+			break
+		}
 	}
 	return list, rows.Err()
 }

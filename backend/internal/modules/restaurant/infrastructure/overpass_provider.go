@@ -57,12 +57,17 @@ func (p *OverpassProvider) Search(ctx context.Context, query domain.SearchQuery)
 		}
 	}
 
+	amenityFilter := "restaurant|cafe|fast_food|food_court"
+	if domain.MatchesFoodQuery("cafe", []string{"kopi", "coffee"}, query.Food) && strings.TrimSpace(query.Food) != "" {
+		amenityFilter = "cafe"
+	}
+
 	ql := fmt.Sprintf(`[out:json][timeout:6];
 (
-  node["amenity"~"restaurant|cafe|fast_food|food_court"](around:%d,%.6f,%.6f);
-  way["amenity"~"restaurant|cafe|fast_food|food_court"](around:%d,%.6f,%.6f);
+  node["amenity"~"%s"](around:%d,%.6f,%.6f);
+  way["amenity"~"%s"](around:%d,%.6f,%.6f);
 );
-out center 40;`, radiusMeters, *query.Latitude, *query.Longitude, radiusMeters, *query.Latitude, *query.Longitude)
+out center 60;`, amenityFilter, radiusMeters, *query.Latitude, *query.Longitude, amenityFilter, radiusMeters, *query.Latitude, *query.Longitude)
 
 	form := url.Values{}
 	form.Set("data", ql)
@@ -107,7 +112,7 @@ out center 40;`, radiusMeters, *query.Latitude, *query.Longitude, radiusMeters, 
 		}
 
 		tags := extractOSMTags(el.Tags)
-		if keyword != "" && !matchesKeyword(name, tags, keyword) {
+		if keyword != "" && !domain.MatchesFoodQuery(name, tags, keyword) {
 			continue
 		}
 
@@ -149,18 +154,6 @@ func extractOSMTags(tags map[string]string) []string {
 		out = append(out, strings.ReplaceAll(amenity, "_", " "))
 	}
 	return out
-}
-
-func matchesKeyword(name string, tags []string, keyword string) bool {
-	if strings.Contains(strings.ToLower(name), keyword) {
-		return true
-	}
-	for _, t := range tags {
-		if strings.Contains(t, keyword) || strings.Contains(keyword, t) {
-			return true
-		}
-	}
-	return false
 }
 
 func buildOSMAddress(tags map[string]string) string {
