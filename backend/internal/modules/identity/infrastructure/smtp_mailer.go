@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/mail"
 	"net/smtp"
 )
 
@@ -47,7 +48,12 @@ func (m *SMTPMailer) SendPasswordReset(_ context.Context, toEmail, fullName, res
 		m.from, toEmail, subject, body,
 	))
 
-	if err := smtp.SendMail(addr, auth, m.from, []string{toEmail}, msg); err != nil {
+	envelopeFrom := m.from
+	if parsed, err := mail.ParseAddress(m.from); err == nil && parsed.Address != "" {
+		envelopeFrom = parsed.Address
+	}
+
+	if err := smtp.SendMail(addr, auth, envelopeFrom, []string{toEmail}, msg); err != nil {
 		return fmt.Errorf("send smtp email: %w", err)
 	}
 	return nil

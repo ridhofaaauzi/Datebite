@@ -16,7 +16,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +49,7 @@ export default function AuthPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSubmitting, setForgotSubmitting] = useState(false);
   const [forgotResult, setForgotResult] = useState<{
@@ -195,84 +195,18 @@ export default function AuthPage() {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="login-password">Password</Label>
-                    <Dialog
-                      onOpenChange={(open) => {
-                        if (open) {
-                          setForgotEmail(loginEmail);
-                          setForgotError(null);
-                          setForgotResult(null);
-                        }
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotEmail(loginEmail);
+                        setForgotError(null);
+                        setForgotResult(null);
+                        setForgotOpen(true);
                       }}
+                      className="cursor-pointer text-xs font-semibold text-primary hover:underline"
                     >
-                      <DialogTrigger asChild>
-                        <button
-                          type="button"
-                          className="cursor-pointer text-xs font-semibold text-primary hover:underline"
-                        >
-                          Lupa password?
-                        </button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Reset Password</DialogTitle>
-                          <DialogDescription>
-                            Masukkan email akunmu. Kami akan mengirimkan tautan
-                            untuk membuat password baru (berlaku 30 menit).
-                          </DialogDescription>
-                        </DialogHeader>
-                        <form
-                          onSubmit={handleForgotSubmit}
-                          className="space-y-4"
-                        >
-                          <div className="space-y-1.5">
-                            <Label htmlFor="forgot-email">Email</Label>
-                            <Input
-                              id="forgot-email"
-                              type="email"
-                              required
-                              placeholder="kamu@email.com"
-                              value={forgotEmail}
-                              onChange={(e) => setForgotEmail(e.target.value)}
-                            />
-                          </div>
-
-                          {forgotError && (
-                            <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                              {forgotError}
-                            </p>
-                          )}
-
-                          {forgotResult && (
-                            <div className="space-y-2 rounded-2xl bg-accent/60 p-3 text-xs">
-                              <p className="font-medium text-foreground">
-                                {forgotResult.message}
-                              </p>
-                              {forgotResult.devResetUrl && (
-                                <p className="text-muted-foreground">
-                                  Mode Dev (SMTP belum diatur):{" "}
-                                  <a
-                                    href={forgotResult.devResetUrl}
-                                    className="font-semibold text-primary underline break-all"
-                                  >
-                                    Buka tautan reset sekarang
-                                  </a>
-                                </p>
-                              )}
-                            </div>
-                          )}
-
-                          <Button
-                            type="submit"
-                            className="w-full"
-                            disabled={forgotSubmitting}
-                          >
-                            {forgotSubmitting
-                              ? "Mengirim..."
-                              : "Kirim Tautan Reset"}
-                          </Button>
-                        </form>
-                      </DialogContent>
-                    </Dialog>
+                      Lupa password?
+                    </button>
                   </div>
                   <div className="relative">
                     <Input
@@ -457,6 +391,64 @@ export default function AuthPage() {
           </Tabs>
         </CardContent>
       </Card>
+
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              Masukkan email akunmu. Kami akan mengirimkan tautan untuk membuat
+              password baru (berlaku 30 menit).
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleForgotSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="forgot-email">Email</Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                required
+                placeholder="kamu@email.com"
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+              />
+            </div>
+
+            {forgotError && (
+              <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                {forgotError}
+              </p>
+            )}
+
+            {forgotResult && (
+              <div className="space-y-2 rounded-2xl bg-accent/60 p-3 text-xs">
+                <p className="font-medium text-foreground">
+                  {forgotResult.message}
+                </p>
+                {forgotResult.devResetUrl && (
+                  <p className="text-muted-foreground">
+                    Mode Dev (SMTP belum diatur):{" "}
+                    <a
+                      href={forgotResult.devResetUrl}
+                      className="break-all font-semibold text-primary underline"
+                    >
+                      Buka tautan reset sekarang
+                    </a>
+                  </p>
+                )}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={forgotSubmitting}
+            >
+              {forgotSubmitting ? "Mengirim..." : "Kirim Tautan Reset"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

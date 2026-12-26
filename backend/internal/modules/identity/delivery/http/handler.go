@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -409,5 +410,6 @@ func (h *Handler) handleError(w http.ResponseWriter, err error) {
 		httpx.WriteError(w, http.StatusNotFound, "NOT_FOUND", "Pengguna tidak ditemukan", nil)
 		return
 	}
+	slog.Error("identity internal error", "error", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "Terjadi kesalahan pada server", nil)
 }
