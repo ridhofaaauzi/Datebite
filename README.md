@@ -41,8 +41,11 @@ go run ./cmd/migrate -dir up
 
 ```bash
 cd backend
-$env:DATABASE_URL="postgres://datebite:datebite_secret@localhost:5432/datebite?sslmode=disable"
+# Mode biasa:
 go run ./cmd/api
+
+# Atau mode live-reload otomatis (rekomendasi saat development):
+air
 ```
 
 Server berjalan di `http://localhost:8080` (`GET /healthz`, `GET /readyz`).
