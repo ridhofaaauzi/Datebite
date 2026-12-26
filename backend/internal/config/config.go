@@ -25,6 +25,11 @@ type Config struct {
 	GooglePlacesAPIKey string
 	GeminiAPIKey       string
 	GeminiModel        string
+	SMTPHost           string
+	SMTPPort           int
+	SMTPUser           string
+	SMTPPass           string
+	SMTPFrom           string
 }
 
 func Load() (Config, error) {
@@ -50,6 +55,11 @@ func Load() (Config, error) {
 		GooglePlacesAPIKey: os.Getenv("GOOGLE_PLACES_API_KEY"),
 		GeminiAPIKey:       os.Getenv("GEMINI_API_KEY"),
 		GeminiModel:        envString("GEMINI_MODEL", "gemini-2.0-flash"),
+		SMTPHost:           os.Getenv("SMTP_HOST"),
+		SMTPPort:           envInt("SMTP_PORT", 587),
+		SMTPUser:           os.Getenv("SMTP_USER"),
+		SMTPPass:           os.Getenv("SMTP_PASS"),
+		SMTPFrom:           envString("SMTP_FROM", "DateBite <noreply@datebite.local>"),
 	}
 
 	if cfg.Env == "production" {

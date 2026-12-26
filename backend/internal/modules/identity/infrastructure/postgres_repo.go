@@ -107,6 +107,21 @@ func (r *PostgresUserRepository) UpdateProfile(ctx context.Context, id, fullName
 	return &u, nil
 }
 
+func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, id, passwordHash string) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE users
+		SET password_hash = $2, updated_at = NOW()
+		WHERE id = $1
+	`, id, passwordHash)
+	if err != nil {
+		return fmt.Errorf("update password: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return sharederr.ErrNotFound
+	}
+	return nil
+}
+
 type PostgresRefreshTokenRepository struct {
 	pool *pgxpool.Pool
 }
@@ -150,6 +165,61 @@ func (r *PostgresRefreshTokenRepository) RevokeByHash(ctx context.Context, token
 	_, err := r.pool.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = $2 WHERE token_hash = $1 AND revoked_at IS NULL`, tokenHash, revokedAt)
 	if err != nil {
 		return fmt.Errorf("revoke refresh token: %w", err)
+	}
+	return nil
+}
+
+func (r *PostgresRefreshTokenRepository) RevokeAllForUser(ctx context.Context, userID string, revokedAt time.Time) error {
+	_, err := r.pool.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL`, userID, revokedAt)
+	if err != nil {
+		return fmt.Errorf("revoke all refresh tokens: %w", err)
+	}
+	return nil
+}
+
+type PostgresPasswordResetRepository struct {
+	pool *pgxpool.Pool
+}
+
+func NewPostgresPasswordResetRepository(pool *pgxpool.Pool) *PostgresPasswordResetRepository {
+	return &PostgresPasswordResetRepository{pool: pool}
+}
+
+func (r *PostgresPasswordResetRepository) Create(ctx context.Context, token *domain.PasswordResetToken) error {
+	query := `
+		INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+		VALUES ($1, $2, $3)
+		RETURNING id, created_at
+	`
+	if err := r.pool.QueryRow(ctx, query, token.UserID, token.TokenHash, token.ExpiresAt).Scan(&token.ID, &token.CreatedAt); err != nil {
+		return fmt.Errorf("insert password reset token: %w", err)
+	}
+	return nil
+}
+
+func (r *PostgresPasswordResetRepository) FindActiveByHash(ctx context.Context, tokenHash string, now time.Time) (*domain.PasswordResetToken, error) {
+	query := `
+		SELECT id, user_id, token_hash, expires_at, used_at, created_at
+		FROM password_reset_tokens
+		WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2
+	`
+	var pr domain.PasswordResetToken
+	err := r.pool.QueryRow(ctx, query, tokenHash, now).Scan(
+		&pr.ID, &pr.UserID, &pr.TokenHash, &pr.ExpiresAt, &pr.UsedAt, &pr.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, sharederr.ErrUnauthorized
+		}
+		return nil, fmt.Errorf("find password reset token: %w", err)
+	}
+	return &pr, nil
+}
+
+func (r *PostgresPasswordResetRepository) MarkUsed(ctx context.Context, id string, usedAt time.Time) error {
+	_, err := r.pool.Exec(ctx, `UPDATE password_reset_tokens SET used_at = $2 WHERE id = $1`, id, usedAt)
+	if err != nil {
+		return fmt.Errorf("mark password reset token used: %w", err)
 	}
 	return nil
 }

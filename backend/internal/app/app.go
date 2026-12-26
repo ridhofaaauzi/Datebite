@@ -9,6 +9,7 @@ import (
 	historyapp "github.com/datebite/backend/internal/modules/history/application"
 	historyinfra "github.com/datebite/backend/internal/modules/history/infrastructure"
 	identityapp "github.com/datebite/backend/internal/modules/identity/application"
+	identitydom "github.com/datebite/backend/internal/modules/identity/domain"
 	identityinfra "github.com/datebite/backend/internal/modules/identity/infrastructure"
 	matchingapp "github.com/datebite/backend/internal/modules/matching/application"
 	matchinginfra "github.com/datebite/backend/internal/modules/matching/infrastructure"
@@ -65,8 +66,15 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error)
 
 		userRepo := identityinfra.NewPostgresUserRepository(pool)
 		refreshRepo := identityinfra.NewPostgresRefreshTokenRepository(pool)
+		resetRepo := identityinfra.NewPostgresPasswordResetRepository(pool)
 		hasher := identityinfra.NewBcryptHasher()
-		identitySvc = identityapp.NewService(userRepo, refreshRepo, hasher, tokenMgr, clk, cfg.JWTRefreshTTL)
+		var mailer identitydom.EmailSender = identityinfra.NewLogMailer(log)
+		if cfg.SMTPHost != "" {
+			mailer = identityinfra.NewSMTPMailer(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPFrom)
+			log.Info("smtp mailer enabled", "host", cfg.SMTPHost, "port", cfg.SMTPPort)
+		}
+		identitySvc = identityapp.NewService(userRepo, refreshRepo, hasher, tokenMgr, clk, cfg.JWTRefreshTTL).
+			WithPasswordReset(resetRepo, mailer, cfg.FrontendOrigin)
 
 		partnerRepo := partnerinfra.NewPostgresRepository(pool)
 		partnerSvc = partnerapp.NewService(partnerRepo)

@@ -61,6 +61,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Post("/login", h.login)
 		r.Post("/refresh", h.refresh)
 		r.Post("/logout", h.logout)
+		r.Post("/forgot-password", h.forgotPassword)
+		r.Post("/reset-password", h.resetPassword)
 	})
 
 	r.Route("/profile", func(r chi.Router) {
@@ -88,6 +90,15 @@ type updateProfileRequest struct {
 	FullName       string  `json:"fullName"`
 	AvatarURL      *string `json:"avatarUrl"`
 	SpiceTolerance int     `json:"spiceTolerance"`
+}
+
+type forgotPasswordRequest struct {
+	Email string `json:"email"`
+}
+
+type resetPasswordRequest struct {
+	Token       string `json:"token"`
+	NewPassword string `json:"newPassword"`
 }
 
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
@@ -166,6 +177,57 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	}
 	h.clearRefreshCookie(w)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
+	if !h.ensureService(w) {
+		return
+	}
+	var req forgotPasswordRequest
+	if err := httpx.DecodeStrictJSON(w, r, &req); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_JSON", "Format body JSON tidak valid", nil)
+		return
+	}
+
+	devURL, isLiveSMTP, err := h.service.ForgotPassword(r.Context(), req.Email)
+	if err != nil {
+		h.handleError(w, err)
+		return
+	}
+
+	resp := map[string]any{
+		"message": "Jika email terdaftar, tautan reset password telah dikirim.",
+	}
+	// In local dev (non-secure cookie / SMTP not configured), expose devResetUrl for easy local testing
+	if !h.secureCookie && !isLiveSMTP && devURL != "" {
+		resp["devResetUrl"] = devURL
+	}
+	httpx.WriteJSON(w, http.StatusOK, resp)
+}
+
+func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
+	if !h.ensureService(w) {
+		return
+	}
+	var req resetPasswordRequest
+	if err := httpx.DecodeStrictJSON(w, r, &req); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "INVALID_JSON", "Format body JSON tidak valid", nil)
+		return
+	}
+
+	if err := h.service.ResetPassword(r.Context(), req.Token, req.NewPassword); err != nil {
+		if errors.Is(err, sharederr.ErrUnauthorized) {
+			httpx.WriteError(w, http.StatusBadRequest, "INVALID_RESET_TOKEN", "Tautan reset password tidak valid atau sudah kedaluwarsa", nil)
+			return
+		}
+		h.handleError(w, err)
+		return
+	}
+
+	h.clearRefreshCookie(w)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
+		"message": "Password berhasil diperbarui. Silakan masuk dengan password baru.",
+	})
 }
 
 func (h *Handler) getProfile(w http.ResponseWriter, r *http.Request) {

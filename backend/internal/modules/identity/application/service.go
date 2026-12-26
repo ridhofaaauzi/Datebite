@@ -42,13 +42,18 @@ type UpdateProfileInput struct {
 	SpiceTolerance int
 }
 
+const passwordResetTTL = 30 * time.Minute
+
 type Service struct {
-	users      domain.UserRepository
-	tokens     domain.RefreshTokenRepository
-	hasher     domain.PasswordHasher
-	jwtManager domain.TokenManager
-	clock      clock.Clock
-	refreshTTL time.Duration
+	users          domain.UserRepository
+	tokens         domain.RefreshTokenRepository
+	resets         domain.PasswordResetRepository
+	mailer         domain.EmailSender
+	hasher         domain.PasswordHasher
+	jwtManager     domain.TokenManager
+	clock          clock.Clock
+	refreshTTL     time.Duration
+	frontendOrigin string
 }
 
 func NewService(
@@ -60,13 +65,27 @@ func NewService(
 	refreshTTL time.Duration,
 ) *Service {
 	return &Service{
-		users:      users,
-		tokens:     tokens,
-		hasher:     hasher,
-		jwtManager: jwtManager,
-		clock:      clk,
-		refreshTTL: refreshTTL,
+		users:          users,
+		tokens:         tokens,
+		hasher:         hasher,
+		jwtManager:     jwtManager,
+		clock:          clk,
+		refreshTTL:     refreshTTL,
+		frontendOrigin: "http://localhost:5173",
 	}
+}
+
+func (s *Service) WithPasswordReset(
+	resets domain.PasswordResetRepository,
+	mailer domain.EmailSender,
+	frontendOrigin string,
+) *Service {
+	s.resets = resets
+	s.mailer = mailer
+	if strings.TrimSpace(frontendOrigin) != "" {
+		s.frontendOrigin = strings.TrimRight(frontendOrigin, "/")
+	}
+	return s
 }
 
 func (s *Service) Register(ctx context.Context, input RegisterInput) (*domain.AuthResult, error) {
@@ -185,6 +204,90 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, input Update
 	}
 
 	return s.users.UpdateProfile(ctx, userID, fullName, input.AvatarURL, input.SpiceTolerance)
+}
+
+func (s *Service) ForgotPassword(ctx context.Context, rawEmail string) (devResetURL string, isLiveSMTP bool, err error) {
+	email := strings.ToLower(strings.TrimSpace(rawEmail))
+	if !validator.IsValidEmail(email) {
+		return "", false, &ValidationError{Fields: validator.ValidationErrors{"email": "Format email tidak valid"}}
+	}
+	if s.resets == nil {
+		return "", false, fmt.Errorf("password reset repository not configured")
+	}
+	if s.mailer != nil {
+		isLiveSMTP = s.mailer.IsLiveSMTP()
+	}
+
+	user, err := s.users.FindByEmail(ctx, email)
+	if err != nil {
+		if errors.Is(err, sharederr.ErrNotFound) {
+			// Anti-enumeration: return nil error even when email is not registered
+			return "", isLiveSMTP, nil
+		}
+		return "", isLiveSMTP, err
+	}
+
+	rawToken, hashToken, err := s.jwtManager.GenerateRefreshToken()
+	if err != nil {
+		return "", isLiveSMTP, err
+	}
+
+	resetRecord := &domain.PasswordResetToken{
+		UserID:    user.ID,
+		TokenHash: hashToken,
+		ExpiresAt: s.clock.Now().Add(passwordResetTTL),
+	}
+	if err := s.resets.Create(ctx, resetRecord); err != nil {
+		return "", isLiveSMTP, err
+	}
+
+	resetURL := fmt.Sprintf("%s/reset-password?token=%s", s.frontendOrigin, rawToken)
+	if s.mailer != nil {
+		if err := s.mailer.SendPasswordReset(ctx, user.Email, user.FullName, resetURL); err != nil {
+			return "", isLiveSMTP, err
+		}
+	}
+
+	return resetURL, isLiveSMTP, nil
+}
+
+func (s *Service) ResetPassword(ctx context.Context, rawToken, newPassword string) error {
+	fields := validator.ValidationErrors{}
+	token := strings.TrimSpace(rawToken)
+	if token == "" {
+		fields["token"] = "Token reset password wajib diisi"
+	}
+	if len(newPassword) < 8 {
+		fields["newPassword"] = "Password baru minimal 8 karakter"
+	}
+	if fields.HasErrors() {
+		return &ValidationError{Fields: fields}
+	}
+	if s.resets == nil {
+		return fmt.Errorf("password reset repository not configured")
+	}
+
+	now := s.clock.Now()
+	hash := s.jwtManager.HashRefreshToken(token)
+	stored, err := s.resets.FindActiveByHash(ctx, hash, now)
+	if err != nil {
+		return sharederr.ErrUnauthorized
+	}
+
+	newHash, err := s.hasher.Hash(newPassword)
+	if err != nil {
+		return fmt.Errorf("hash new password: %w", err)
+	}
+
+	if err := s.users.UpdatePassword(ctx, stored.UserID, newHash); err != nil {
+		return err
+	}
+	if err := s.resets.MarkUsed(ctx, stored.ID, now); err != nil {
+		return err
+	}
+	// Revoke all existing refresh sessions for security
+	_ = s.tokens.RevokeAllForUser(ctx, stored.UserID, now)
+	return nil
 }
 
 func (s *Service) issueSession(ctx context.Context, user *domain.User) (*domain.AuthResult, error) {

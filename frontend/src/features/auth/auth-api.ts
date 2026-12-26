@@ -83,3 +83,29 @@ export async function uploadProfileAvatar(
     body: form,
   });
 }
+
+export interface ForgotPasswordResponse {
+  message: string;
+  devResetUrl?: string;
+}
+
+export async function forgotPassword(
+  email: string
+): Promise<ForgotPasswordResponse> {
+  return apiRequest<ForgotPasswordResponse>("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+    skipAuthRefresh: true,
+  });
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string
+): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, newPassword }),
+    skipAuthRefresh: true,
+  });
+}

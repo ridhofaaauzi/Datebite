@@ -68,6 +68,15 @@ func (m *memUserRepo) UpdateProfile(_ context.Context, id, fullName string, avat
 	return &cp, nil
 }
 
+func (m *memUserRepo) UpdatePassword(_ context.Context, id, passwordHash string) error {
+	u, ok := m.byID[id]
+	if !ok {
+		return sharederr.ErrNotFound
+	}
+	u.PasswordHash = passwordHash
+	return nil
+}
+
 type memTokenRepo struct {
 	tokens map[string]*domain.RefreshToken
 }
@@ -95,6 +104,53 @@ func (m *memTokenRepo) RevokeByHash(_ context.Context, hash string, revokedAt ti
 	if rt, ok := m.tokens[hash]; ok {
 		t := revokedAt
 		rt.RevokedAt = &t
+	}
+	return nil
+}
+
+func (m *memTokenRepo) RevokeAllForUser(_ context.Context, userID string, revokedAt time.Time) error {
+	for _, rt := range m.tokens {
+		if rt.UserID == userID && rt.RevokedAt == nil {
+			t := revokedAt
+			rt.RevokedAt = &t
+		}
+	}
+	return nil
+}
+
+type memResetRepo struct {
+	byHash map[string]*domain.PasswordResetToken
+	byID   map[string]*domain.PasswordResetToken
+}
+
+func newMemResetRepo() *memResetRepo {
+	return &memResetRepo{
+		byHash: map[string]*domain.PasswordResetToken{},
+		byID:   map[string]*domain.PasswordResetToken{},
+	}
+}
+
+func (m *memResetRepo) Create(_ context.Context, token *domain.PasswordResetToken) error {
+	token.ID = "reset-1"
+	cp := *token
+	m.byHash[token.TokenHash] = &cp
+	m.byID[token.ID] = &cp
+	return nil
+}
+
+func (m *memResetRepo) FindActiveByHash(_ context.Context, tokenHash string, now time.Time) (*domain.PasswordResetToken, error) {
+	rt, ok := m.byHash[tokenHash]
+	if !ok || rt.UsedAt != nil || !rt.ExpiresAt.After(now) {
+		return nil, sharederr.ErrUnauthorized
+	}
+	cp := *rt
+	return &cp, nil
+}
+
+func (m *memResetRepo) MarkUsed(_ context.Context, id string, usedAt time.Time) error {
+	if rt, ok := m.byID[id]; ok {
+		t := usedAt
+		rt.UsedAt = &t
 	}
 	return nil
 }
@@ -172,5 +228,29 @@ func TestIdentityRegisterLoginRefreshLogout(t *testing.T) {
 	}
 	if updated.FullName != "Ridho Updated" || updated.SpiceTolerance != 3 {
 		t.Fatalf("unexpected updated profile: %+v", updated)
+	}
+
+	// Forgot & Reset Password flow
+	svc.WithPasswordReset(newMemResetRepo(), infrastructure.NewLogMailer(nil), "http://localhost:5173")
+	resetURL, _, err := svc.ForgotPassword(ctx, "ridho@example.com")
+	if err != nil || resetURL == "" {
+		t.Fatalf("forgot password failed: url=%q err=%v", resetURL, err)
+	}
+	const prefix = "http://localhost:5173/reset-password?token="
+	rawResetToken := resetURL[len(prefix):]
+
+	if err := svc.ResetPassword(ctx, rawResetToken, "newpassword999"); err != nil {
+		t.Fatalf("reset password failed: %v", err)
+	}
+	// Reusing same token fails
+	if err := svc.ResetPassword(ctx, rawResetToken, "anotherpass999"); !errors.Is(err, sharederr.ErrUnauthorized) {
+		t.Fatalf("expected ErrUnauthorized on reused reset token, got %v", err)
+	}
+	// Login with new password succeeds
+	if _, err := svc.Login(ctx, application.LoginInput{
+		Email:    "ridho@example.com",
+		Password: "newpassword999",
+	}); err != nil {
+		t.Fatalf("login with new password failed: %v", err)
 	}
 }

@@ -6,6 +6,9 @@ import { useAuth } from "@/features/auth/AuthContext";
 
 const LandingPage = lazy(() => import("@/features/landing/LandingPage"));
 const AuthPage = lazy(() => import("@/features/auth/AuthPage"));
+const ResetPasswordPage = lazy(
+  () => import("@/features/auth/ResetPasswordPage")
+);
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const PartnerRoomPage = lazy(() => import("@/features/partner/PartnerRoomPage"));
 const PreferencesPage = lazy(
@@ -57,6 +60,7 @@ export function AppRouter() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<AuthPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route
           element={
